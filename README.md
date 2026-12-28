@@ -250,3 +250,7 @@ TwinPad/
 - **Background startup blocked or awaiting approval:** Open **System Settings -> General -> Login Items & Extensions -> Allow in the Background** and ensure **TwinPad** is enabled.
 - **Game still shows colliding controller in Chrome:** Confirm the extension is loaded in `chrome://extensions`, TwinPad shows **Connected** in the extension popup, and reload the tab so `main.js` runs at `document_start`.
 - **Keyboard Mapper sends no keys:** Grant Accessibility permission to TwinPad and click **Refresh** in the **Bridges** tab.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
