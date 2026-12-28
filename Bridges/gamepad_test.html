@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TwinPad Gamepad API Tester</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f3f8;
+      --border: #dce2ec;
+      --text: #141821;
+      --muted: #5d6678;
+      --accent: #0066ff;
+      --accent-soft: rgba(0, 102, 255, 0.14);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.13);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1016;
+        --surface: #151a23;
+        --surface-alt: #1d2430;
+        --border: #2a3342;
+        --text: #eef1f7;
+        --muted: #93a0b4;
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.22);
+        --ok: #22c55e;
+        --ok-soft: rgba(34, 197, 94, 0.18);
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.16);
+        --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chip.live {
+      color: var(--ok);
+      border-color: rgba(34, 197, 94, 0.35);
+      background: var(--ok-soft);
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .slot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slot-card.connected {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .slot-card.empty {
+      opacity: 0.72;
+    }
+
+    .slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slot-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .slot-badge {
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+
+    .slot-card.connected .slot-badge {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .meta-grid {
+      display: grid;
+      gap: 4px;
+      font-size: 11.5px;
+      background: var(--surface-alt);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-family: var(--mono);
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .meta-key {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .meta-val {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .buttons-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .btn-cell {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 8px;
+      padding: 6px 6px 5px;
+      font-size: 10.5px;
+      transition: border-color 0.06s linear;
+    }
+
+    .btn-cell.pressed {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .btn-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .btn-name {
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-idx {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .btn-val {
+      margin-top: 2px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-cell.pressed .btn-val {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .sticks-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .stick-pair {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stick-pad {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .stick-pad::before,
+    .stick-pad::after {
+      content: "";
+      position: absolute;
+      background: var(--border);
+    }
+
+    .stick-pad::before {
+      left: 50%;
+      top: 4px;
+      bottom: 4px;
+      width: 1px;
+    }
+
+    .stick-pad::after {
+      top: 50%;
+      left: 4px;
+      right: 4px;
+      height: 1px;
+    }
+
+    .stick-dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+
+    .stick-tag {
+      position: absolute;
+      bottom: -16px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .axes-list {
+      display: grid;
+      gap: 7px;
+    }
+
+    .axis-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 54px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .axis-label {
+      font-weight: 600;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .axis-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .axis-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+    }
+
+    .axis-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .axis-num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .log-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .log-head h2 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .clear-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .log-list {
+      font-family: var(--mono);
+      font-size: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: grid;
+      gap: 5px;
+    }
+
+    .log-empty {
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 8px 0;
+    }
+
+    .log-item {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--surface-alt);
+    }
+
+    .ev-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .ev-tag.connect {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .ev-tag.disconnect {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>TwinPad Gamepad API Tester</h1>
+        <p class="subtitle">
+          Live <code>navigator.getGamepads()</code> inspector &mdash; polls on <code>requestAnimationFrame</code>.
+          Press any controller button if your browser waits for activation.
+        </p>
+      </div>
+      <div class="stats">
+        <div id="connectedChip" class="chip">0 connected</div>
+        <div id="hzChip" class="chip">0 Hz</div>
+      </div>
+    </header>
+
+    <section id="slotsGrid" class="slots-grid" aria-live="polite"></section>
+
+    <section class="log-panel">
+      <div class="log-head">
+        <h2>Connection Event Log</h2>
+        <button id="clearLogBtn" class="clear-btn" type="button">Clear</button>
+      </div>
+      <div id="logList" class="log-list">
+        <div class="log-empty">Waiting for <code>gamepadconnected</code> / <code>gamepaddisconnected</code> events&hellip;</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const BUTTON_LABELS = [
+        "A", "B", "X", "Y",
+        "LB", "RB", "LT", "RT",
+        "Select", "Start", "L3", "R3",
+        "Up", "Down", "Left", "Right",
+        "Home"
+      ];
+      const AXIS_LABELS = ["LX", "LY", "RX", "RY"];
+      const MIN_SLOTS = 4;
+      const MAX_LOG_ITEMS = 80;
+
+      const slotsGrid = document.getElementById("slotsGrid");
+      const connectedChip = document.getElementById("connectedChip");
+      const hzChip = document.getElementById("hzChip");
+      const logList = document.getElementById("logList");
+      const clearLogBtn = document.getElementById("clearLogBtn");
+
+      const slotViews = [];
+      let logCount = 0;
+
+      function createSlotView(slotIndex) {
+        const card = document.createElement("article");
+        card.className = "slot-card empty";
+
+        const top = document.createElement("div");
+        top.className = "slot-top";
+        const title = document.createElement("div");
+        title.className = "slot-title";
+        title.textContent = `Slot ${slotIndex}`;
+        const badge = document.createElement("span");
+        badge.className = "slot-badge";
+        badge.textContent = "Empty";
+        top.append(title, badge);
+
+        const meta = document.createElement("div");
+        meta.className = "meta-grid";
+        function makeMetaRow(label) {
+          const row = document.createElement("div");
+          row.className = "meta-row";
+          const k = document.createElement("span");
+          k.className = "meta-key";
+          k.textContent = label;
+          const v = document.createElement("span");
+          v.className = "meta-val";
+          v.textContent = "—";
+          row.append(k, v);
+          meta.appendChild(row);
+          return v;
+        }
+        const indexVal = makeMetaRow("index:");
+        const idVal = makeMetaRow("id:");
+        const mappingVal = makeMetaRow("mapping:");
+        const connectedVal = makeMetaRow("connected:");
+        const timestampVal = makeMetaRow("timestamp:");
+
+        const btnSection = document.createElement("div");
+        const btnHeader = document.createElement("div");
+        btnHeader.className = "section-label";
+        btnHeader.textContent = "Buttons (17 Standard)";
+        const btnGrid = document.createElement("div");
+        btnGrid.className = "buttons-grid";
+
+        const btnCells = [];
+        for (let i = 0; i < 17; i += 1) {
+          const cell = document.createElement("div");
+          cell.className = "btn-cell";
+          const fill = document.createElement("div");
+          fill.className = "btn-fill";
+          const cellTop = document.createElement("div");
+          cellTop.className = "btn-top";
+          const name = document.createElement("span");
+          name.className = "btn-name";
+          name.textContent = BUTTON_LABELS[i] || `B${i}`;
+          const idx = document.createElement("span");
+          idx.className = "btn-idx";
+          idx.textContent = String(i);
+          cellTop.append(name, idx);
+          const val = document.createElement("div");
+          val.className = "btn-val";
+          val.textContent = "0.00";
+          cell.append(cellTop, val, fill);
+          btnGrid.appendChild(cell);
+          btnCells.push({ cell, fill, val });
+        }
+        btnSection.append(btnHeader, btnGrid);
+
+        const axesSection = document.createElement("div");
+        const axesHeader = document.createElement("div");
+        axesHeader.className = "section-label";
+        axesHeader.textContent = "Axes (4 Standard)";
+        const sticksRow = document.createElement("div");
+        sticksRow.className = "sticks-row";
+
+        const stickPair = document.createElement("div");
+        stickPair.className = "stick-pair";
+        function makeStick(label) {
+          const pad = document.createElement("div");
+          pad.className = "stick-pad";
+          const dot = document.createElement("div");
+          dot.className = "stick-dot";
+          const tag = document.createElement("div");
+          tag.className = "stick-tag";
+          tag.textContent = label;
+          pad.append(dot, tag);
+          stickPair.appendChild(pad);
+          return dot;
+        }
+        const leftDot = makeStick("L");
+        const rightDot = makeStick("R");
+
+        const axesList = document.createElement("div");
+        axesList.className = "axes-list";
+        const axisRows = [];
+        for (let i = 0; i < 4; i += 1) {
+          const row = document.createElement("div");
+          row.className = "axis-row";
+          const label = document.createElement("span");
+          label.className = "axis-label";
+          label.textContent = `${i}:${AXIS_LABELS[i]}`;
+          const track = document.createElement("div");
+          track.className = "axis-track";
+          const center = document.createElement("div");
+          center.className = "axis-center";
+          const bar = document.createElement("div");
+          bar.className = "axis-bar";
+          track.append(center, bar);
+          const num = document.createElement("span");
+          num.className = "axis-num";
+          num.textContent = "+0.000";
+          row.append(label, track, num);
+          axesList.appendChild(row);
+          axisRows.push({ bar, num });
+        }
+        sticksRow.append(stickPair, axesList);
+        axesSection.append(axesHeader, sticksRow);
+
+        card.append(top, meta, btnSection, axesSection);
+        slotsGrid.appendChild(card);
+
+        return {
+          card,
+          badge,
+          indexVal,
+          idVal,
+          mappingVal,
+          connectedVal,
+          timestampVal,
+          btnCells,
+          leftDot,
+          rightDot,
+          axisRows,
+        };
+      }
+
+      function ensureSlotCount(count) {
+        while (slotViews.length < count) {
+          slotViews.push(createSlotView(slotViews.length));
+        }
+      }
+
+      function formatAxis(v) {
+        const clamped = Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
+        const sign = clamped < 0 ? "" : "+";
+        return `${sign}${clamped.toFixed(3)}`;
+      }
+
+      function updateSlot(view, gp) {
+        if (!gp || !gp.connected) {
+          view.card.classList.remove("connected");
+          view.card.classList.add("empty");
+          view.badge.textContent = gp ? "Disconnected" : "Empty";
+          view.indexVal.textContent = gp ? String(gp.index) : "—";
+          view.idVal.textContent = gp ? gp.id : "—";
+          view.idVal.title = gp ? gp.id : "";
+          view.mappingVal.textContent = gp ? (gp.mapping || "(none)") : "—";
+          view.connectedVal.textContent = gp ? "false" : "null";
+          view.timestampVal.textContent = gp && Number.isFinite(gp.timestamp)
+            ? `${gp.timestamp.toFixed(1)} ms`
+            : "—";
+          for (let i = 0; i < 17; i += 1) {
+            const c = view.btnCells[i];
+            c.cell.classList.remove("pressed");
+            c.fill.style.width = "0%";
+            c.val.textContent = "0.00";
+          }
+          for (let i = 0; i < 4; i += 1) {
+            const r = view.axisRows[i];
+            r.bar.style.left = "50%";
+            r.bar.style.width = "0%";
+            r.num.textContent = "+0.000";
+          }
+          view.leftDot.style.left = "50%";
+          view.leftDot.style.top = "50%";
+          view.rightDot.style.left = "50%";
+          view.rightDot.style.top = "50%";
+          return;
+        }
+
+        view.card.classList.add("connected");
+        view.card.classList.remove("empty");
+        view.badge.textContent = "Connected";
+        view.indexVal.textContent = String(gp.index);
+        view.idVal.textContent = gp.id || "(unknown)";
+        view.idVal.title = gp.id || "";
+        view.mappingVal.textContent = gp.mapping || "(non-standard)";
+        view.connectedVal.textContent = "true";
+        view.timestampVal.textContent = Number.isFinite(gp.timestamp)
+          ? `${gp.timestamp.toFixed(1)} ms`
+          : "—";
+
+        const buttons = Array.isArray(gp.buttons) ? gp.buttons : [];
+        for (let i = 0; i < 17; i += 1) {
+          const btn = buttons[i];
+          const val = btn && Number.isFinite(btn.value) ? Math.max(0, Math.min(1, btn.value)) : 0;
+          const pressed = Boolean(btn && (btn.pressed || val > 0.5));
+          const c = view.btnCells[i];
+          c.cell.classList.toggle("pressed", pressed || val > 0.05);
+          c.fill.style.width = `${(val * 100).toFixed(1)}%`;
+          c.val.textContent = val.toFixed(2);
+        }
+
+        const axes = Array.isArray(gp.axes) ? gp.axes : [];
+        for (let i = 0; i < 4; i += 1) {
+          const raw = Number.isFinite(axes[i]) ? Math.max(-1, Math.min(1, axes[i])) : 0;
+          const r = view.axisRows[i];
+          if (raw >= 0) {
+            r.bar.style.left = "50%";
+            r.bar.style.width = `${(raw * 50).toFixed(1)}%`;
+          } else {
+            const pct = Math.abs(raw) * 50;
+            r.bar.style.left = `${(50 - pct).toFixed(1)}%`;
+            r.bar.style.width = `${pct.toFixed(1)}%`;
+          }
+          r.num.textContent = formatAxis(raw);
+        }
+
+        const lx = Number.isFinite(axes[0]) ? Math.max(-1, Math.min(1, axes[0])) : 0;
+        const ly = Number.isFinite(axes[1]) ? Math.max(-1, Math.min(1, axes[1])) : 0;
+        const rx = Number.isFinite(axes[2]) ? Math.max(-1, Math.min(1, axes[2])) : 0;
+        const ry = Number.isFinite(axes[3]) ? Math.max(-1, Math.min(1, axes[3])) : 0;
+        view.leftDot.style.left = `${(50 + lx * 40).toFixed(1)}%`;
+        view.leftDot.style.top = `${(50 + ly * 40).toFixed(1)}%`;
+        view.rightDot.style.left = `${(50 + rx * 40).toFixed(1)}%`;
+        view.rightDot.style.top = `${(50 + ry * 40).toFixed(1)}%`;
+      }
+
+      function appendLog(type, gp) {
+        if (logCount === 0) {
+          logList.textContent = "";
+        }
+        logCount += 1;
+
+        const row = document.createElement("div");
+        row.className = "log-item";
+
+        const time = document.createElement("span");
+        time.style.color = "var(--muted)";
+        time.textContent = new Date().toLocaleTimeString([], {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          fractionalSecondDigits: 2,
+        });
+
+        const tag = document.createElement("span");
+        const isConnect = type === "gamepadconnected";
+        tag.className = `ev-tag ${isConnect ? "connect" : "disconnect"}`;
+        tag.textContent = type;
+
+        const detail = document.createElement("span");
+        const idx = gp && typeof gp.index === "number" ? gp.index : "?";
+        const mapping = gp && gp.mapping ? gp.mapping : "none";
+        const id = gp && gp.id ? gp.id : "(unknown)";
+        detail.textContent = `slot=${idx} mapping=${mapping} id="${id}"`;
+
+        row.append(time, tag, detail);
+        logList.prepend(row);
+
+        while (logList.children.length > MAX_LOG_ITEMS) {
+          logList.removeChild(logList.lastChild);
+        }
+      }
+
+      clearLogBtn.addEventListener("click", () => {
+        logCount = 0;
+        logList.innerHTML =
+          '<div class="log-empty">Waiting for <code>gamepadconnected</code> / <code>gamepaddisconnected</code> events&hellip;</div>';
+      });
+
+      window.addEventListener("gamepadconnected", (e) => appendLog("gamepadconnected", e.gamepad));
+      window.addEventListener("gamepaddisconnected", (e) =>
+        appendLog("gamepaddisconnected", e.gamepad)
+      );
+
+      ensureSlotCount(MIN_SLOTS);
+
+      let frameCounter = 0;
+      let lastHzStamp = performance.now();
+
+      function tick(now) {
+        const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
+        const length = Math.max(MIN_SLOTS, pads ? pads.length : 0);
+        ensureSlotCount(length);
+
+        let connectedCount = 0;
+        for (let i = 0; i < slotViews.length; i += 1) {
+          const gp = pads && i < pads.length ? pads[i] : null;
+          if (gp && gp.connected) {
+            connectedCount += 1;
+          }
+          updateSlot(slotViews[i], gp);
+        }
+
+        connectedChip.textContent = `${connectedCount} connected`;
+        connectedChip.classList.toggle("live", connectedCount > 0);
+
+        frameCounter += 1;
+        if (now - lastHzStamp >= 500) {
+          const hz = Math.round((frameCounter * 1000) / (now - lastHzStamp));
+          hzChip.textContent = `${hz} Hz`;
+          frameCounter = 0;
+          lastHzStamp = now;
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TwinPad Bridge</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --border: #dfe3ea;
+      --text: #15181e;
+      --muted: #5f6675;
+      --accent: #0066ff;
+      --ok: #16a34a;
+      --ok-bg: rgba(22, 163, 74, 0.12);
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --off: #94a3b8;
+      --toggle-off: #cbd5e1;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111318;
+        --surface: #1b1f27;
+        --border: #2c3340;
+        --text: #eef1f6;
+        --muted: #9aa3b2;
+        --accent: #3b82f6;
+        --ok: #22c55e;
+        --ok-bg: rgba(34, 197, 94, 0.16);
+        --warn: #f59e0b;
+        --warn-bg: rgba(245, 158, 11, 0.16);
+        --off: #64748b;
+        --toggle-off: #3c4657;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      width: 324px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text);
+      background: var(--bg);
+      padding: 12px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 650;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .status-pill.connected {
+      color: var(--ok);
+      border-color: rgba(22, 163, 74, 0.35);
+      background: var(--ok-bg);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--off);
+      flex-shrink: 0;
+    }
+
+    .dot.live {
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    }
+
+    .hint {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--warn-bg);
+      border: 1px solid rgba(217, 119, 6, 0.28);
+      color: var(--text);
+      font-size: 11.5px;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hint.visible {
+      display: flex;
+    }
+
+    .retry-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .retry-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .players {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .player-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .player-name {
+      font-weight: 600;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 11px;
+    }
+
+    .row + .row {
+      border-top: 1px solid var(--border);
+    }
+
+    .row-info {
+      min-width: 0;
+    }
+
+    .row-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--toggle-off);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 0.16s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(16px);
+    }
+
+    .switch input:disabled + .slider {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .footer {
+      margin-top: 8px;
+      font-size: 10.5px;
+      color: var(--muted);
+      display: none;
+    }
+
+    .footer.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="5"></rect>
+          <path d="M6 12h4"></path>
+          <path d="M8 10v4"></path>
+          <circle cx="15.5" cy="11" r="0.8" fill="currentColor"></circle>
+          <circle cx="17.5" cy="13" r="0.8" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">TwinPad Bridge</div>
+        <div class="brand-sub">127.0.0.1:47200</div>
+      </div>
+    </div>
+    <div id="wsPill" class="status-pill">
+      <span id="wsDot" class="dot"></span>
+      <span id="wsText">Offline</span>
+    </div>
+  </div>
+
+  <div id="offlineHint" class="hint">
+    <span>Open <strong>TwinPad.app</strong> and ensure WebSocket Bridge is enabled in Bridges.</span>
+    <button id="retryBtn" class="retry-btn" type="button">Retry</button>
+  </div>
+
+  <div class="players">
+    <div class="player-card">
+      <div class="player-head">
+        <span class="player-name"><span id="p1Dot" class="dot"></span>Player 1</span>
+      </div>
+      <div id="p1Meta" class="player-meta">Disconnected</div>
+    </div>
+    <div class="player-card">
+      <div class="player-head">
+        <span class="player-name"><span id="p2Dot" class="dot"></span>Player 2</span>
+      </div>
+      <div id="p2Meta" class="player-meta">Disconnected</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="row-info">
+        <div id="siteTitle" class="row-title">Enable on this site</div>
+        <div id="siteSub" class="row-sub">Checking active tab…</div>
+      </div>
+      <label class="switch" aria-label="Enable on current site">
+        <input id="siteToggle" type="checkbox">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <div class="row-title">Enable on all sites</div>
+        <div class="row-sub">Active everywhere while TwinPad is connected</div>
+      </div>
+      <label class="switch" aria-label="Enable on all sites">
+        <input id="allSitesToggle" type="checkbox">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div id="fileNote" class="footer">
+    For local <code>file://</code> pages, turn on &ldquo;Allow access to file URLs&rdquo; in Chrome&rsquo;s extension details.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
